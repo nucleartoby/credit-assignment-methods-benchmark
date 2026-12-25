@@ -130,7 +130,7 @@ def build(spec: dict, out: Path) -> dict[str, pd.DataFrame]:
     settings = load_settings(spec, out / "settings")
     control, control_curves = load_control(spec, spec["out_dir"])
     per_seed = settings.dropna(subset=["condition"]).groupby(KEYS + ["seed"], sort=False)[list(METRICS)].mean().reset_index()
-    both = pd.concat([per_seed, control[KEYS + ["seed", *METRICS[:-1], *PERFORMANCE]]], ignore_index=True)
+    both = pd.concat([per_seed, control[KEYS + ["seed", *(m for m in METRICS if m != "value_error"), *PERFORMANCE]]], ignore_index=True)
     grouped = both.groupby(KEYS, sort=False)
     tasks = grouped[[*METRICS, *PERFORMANCE]].agg(["mean", "std"])
     tasks.columns = [f"{metric}_{stat}" for metric, stat in tasks.columns]
