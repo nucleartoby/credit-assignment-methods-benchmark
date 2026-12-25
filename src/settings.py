@@ -44,6 +44,10 @@ def fit(agent: ActorCritic, optimizer, rollout, obs: torch.Tensor, states: np.nd
             optimizer.step()
 
 
+def method_of(configs: list[PPOConfig]) -> dict[str, str]:
+    return {c.label or c.method: c.method for c in configs}
+
+
 def credits(rollout, configs: list[PPOConfig]) -> dict[str, np.ndarray]:
     return {c.label or c.method: METHODS[c.method](rollout, c).numpy().astype(np.float64) for c in configs}
 
@@ -60,6 +64,7 @@ def online(task_kwargs: dict, variants: list[dict], base: dict, seed: int, drift
            p_end: float = 0.95) -> list[dict]:
     cfg = PPOConfig(**base)
     configs = [PPOConfig(**{**base, **v}) for v in variants]
+    methods = method_of(configs)
     per = cfg.num_envs * cfg.num_episodes
     task = DelayedEffect(per, seed=seed, **task_kwargs)
     agent, optimizer = new_critic(task, cfg, seed)
@@ -82,7 +87,7 @@ def online(task_kwargs: dict, variants: list[dict], base: dict, seed: int, drift
         target, g, r = truth[states, batch[1]], groups[states], roles[states]
         vals_np = values.numpy().astype(np.float64)
         rows += [{"label": label, **step, **scores(credit, target, g, r),
-                  **q_metrics(credit, vals_np, true_q, states, batch[1], r, task.num_actions)}
+                  **q_metrics(methods[label], credit, vals_np, true_values, true_q, states, batch[1], r, task.num_actions)}
                  for label, credit in credits(rollout, configs).items()]
         fit(agent, optimizer, rollout, obs, states, cfg, episodes)
         episodes += per
@@ -93,6 +98,7 @@ def offline(task_kwargs: dict, variants: list[dict], base: dict, seed: int, size
             p_end: float = 0.95) -> list[dict]:
     cfg = PPOConfig(**base)
     configs = [PPOConfig(**{**base, **v}) for v in variants]
+    methods = method_of(configs)
     per = cfg.num_envs * cfg.num_episodes
     updates = -(-cfg.total_episodes // per)
     rows = []
@@ -119,7 +125,8 @@ def offline(task_kwargs: dict, variants: list[dict], base: dict, seed: int, size
         step = {"episodes": size, "p_decisive": float(probs[0, 0]), "value_error": value_error(values, true_values, states)}
         target, g, r = truth[states, data[1]], task.observation_ids()[states], task.roles()[states]
         vals_np = values.numpy().astype(np.float64)
-        rows += [{"label": label, **step, **scores(np.concatenate([c[label] for c in chunks]), target, g, r),
-                  **q_metrics(np.concatenate([c[label] for c in chunks]), vals_np, true_q, states, data[1], r, task.num_actions)}
-                 for label in chunks[0]]
+        joined = {label: np.concatenate([c[label] for c in chunks]) for label in chunks[0]}
+        rows += [{"label": label, **step, **scores(credit, target, g, r),
+                  **q_metrics(methods[label], credit, vals_np, true_values, true_q, states, data[1], r, task.num_actions)}
+                 for label, credit in joined.items()]
     return rows
