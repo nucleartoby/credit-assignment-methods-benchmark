@@ -1,6 +1,6 @@
 import numpy as np
 
-CURVES = ("p_decisive", "expected_return", "credit_corr", "credit_slope", "spurious_frac", "spurious_rms", "q_ranking")
+CURVES = ("p_decisive", "expected_return", "credit_corr", "credit_slope", "spurious_frac", "spurious_rms", "q_ranking", "q_gap_ratio", "q_rmse")
 ROLES = ("decision", "distractor", "neutral")
 WASTE = ("share_offset", "share_neutral", "share_decision_noise", "share_distractor_noise")
 FAILURES = tuple(f"{role}_{stat}" for role in ROLES[:2] for stat in ("corr", "retention", "noise", "signal")) + WASTE
@@ -60,13 +60,12 @@ def failure_metrics(credit, truth, groups, roles) -> dict:
 Q_METRICS = ("q_ranking", "q_gap_ratio", "q_rmse")
 
 
-def q_metrics(credit, state_values, q_oracle, states, actions, roles, num_actions: int) -> dict:
+def q_metrics(method: str, credit, critic_values, true_values, q_oracle, states, actions, roles, num_actions: int) -> dict:
     credit = np.asarray(credit, dtype=np.float64)
-    state_values = np.asarray(state_values, dtype=np.float64)
+    state_values = np.asarray(true_values if method == "oracle" else critic_values, dtype=np.float64)
     q_oracle = np.asarray(q_oracle, dtype=np.float64)
 
-    v_per_step = state_values[states]
-    q_hat_sa = credit + v_per_step
+    q_hat_sa = credit if method == "mc" else credit + state_values[states]
     q_oracle_sa = q_oracle[states, actions]
     out = {"q_rmse": float(np.sqrt(((q_hat_sa - q_oracle_sa) ** 2).mean()))}
 
