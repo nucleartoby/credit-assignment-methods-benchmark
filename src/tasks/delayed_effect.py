@@ -66,7 +66,7 @@ class DelayedEffect:
         info = {"outcome": np.where(last, flag, np.nan)}
         return self._obs(self.t[ids], self.flag[ids]), rewards.astype(np.float32), last, np.zeros_like(last), None, info
 
-    def oracle(self, probs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def oracle(self, probs: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         probs = np.asarray(probs, dtype=np.float64)
         probs = probs / probs.sum(axis=1, keepdims=True)
         q = np.zeros((2 * (self.depth + 1), self.num_actions))
