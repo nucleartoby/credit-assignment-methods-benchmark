@@ -192,7 +192,7 @@ def train(cfg: PPOConfig) -> tuple[ActorCritic, list[dict]]:
             task_metrics.update(failure_metrics(*scored, vec.roles()[states]))
             with torch.no_grad():
                 state_vals = agent.get_value(to_tensor(vec.all_observations())).cpu().numpy().astype(np.float64)
-            task_metrics.update(q_metrics(scored[0], state_vals, true_q, states, data["actions"].cpu().numpy(),
+            task_metrics.update(q_metrics(cfg.method, scored[0], state_vals, true_values, true_q, states, data["actions"].cpu().numpy(),
                                          vec.roles()[states], vec.action_space.n))
 
         batch_size = len(credit)
