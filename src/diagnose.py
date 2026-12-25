@@ -8,7 +8,7 @@ import pandas as pd
 from .methods import METHODS
 from .metrics import WASTE, failure_metrics
 from .ppo import PPOConfig
-from .sweep import summarize
+from .sweep import summarise
 from .tasks import DelayedEffect
 from .verify import CRITICS, critic_values, sample
 
@@ -54,7 +54,7 @@ def diagnose(spec: dict, critics=("exact", "zero"), num_episodes: int = 20_000, 
 
 
 def training(spec: dict, cases: list[str]) -> pd.DataFrame:
-    summary = summarize(spec["out_dir"])[0]
+    summary = summarise(spec["out_dir"])[0]
     summary = summary.rename(columns=lambda c: c.removesuffix("_mean")).set_index(cases)
     reference = [v["label"] for v in spec["grid"]["variant"] if v["method"] == "oracle"]
     if reference and "learn_decision_corr" in summary:
